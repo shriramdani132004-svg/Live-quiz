@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Leaderboard</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f0f8ff;
+    text-align: center;
+    padding-top: 40px;
+}
+
+.board {
+    background: white;
+    width: 350px;
+    margin: auto;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+}
+
+h2 { color: green; }
+
+.entry {
+    padding: 8px;
+    border-bottom: 1px solid #ddd;
+}
+
+.hint {
+    font-size: 12px;
+    color: gray;
+    margin-top: 10px;
+}
+
+/* POPUP */
+.popup {
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background-color: rgba(0,0,0,0.5);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.popup-box {
+    background-color:white;
+    padding:25px;
+    border-radius:12px;
+    width:300px;
+    text-align:center;
+    box-shadow:0 0 20px rgba(0,0,0,0.4);
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="board">
+<h2>Leaderboard</h2>
+<div id="list"></div>
+
+<div class="hint">
+    Press <b>L</b> to Logout | Press <b>C</b> to Clear Leaderboard
+    <div class="hint">Press <b>H</b> to go Home</div>
+
+</div>
+</div>
+
+<!-- LOGOUT POPUP -->
+<div id="logoutPop" class="popup hidden">
+<div class="popup-box">
+    <h3>Where do you want to go?</h3>
+    <p>Press <b>S</b> for Student Dashboard<br>Press <b>A</b> for Admin Dashboard</p>
+</div>
+</div>
+
+<!-- CLEAR CONFIRM POPUP -->
+<div id="clearPop" class="popup hidden">
+<div class="popup-box">
+    <h3>Clear Leaderboard?</h3>
+    <p>This will delete all entries.</p>
+    <p>Press <b>Y</b> to Confirm<br>Press <b>N</b> to Cancel</p>
+</div>
+</div>
+
+<script>
+/* LOAD LEADERBOARD */
+var data = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+var box = document.getElementById("list");
+
+function renderBoard() {
+    box.innerHTML = "";
+    if(data.length === 0) {
+        box.innerHTML = "<p>No submissions yet</p>";
+    } else {
+        data.forEach(function(x, i) {
+            box.innerHTML += 
+                "<div class='entry'>" +
+                (i+1) + ". " + x.user + " — Correct Answers: " + x.score +
+                "</div>";
+        });
+    }
+}
+
+renderBoard();
+
+/* POPUPS */
+var logoutPop = document.getElementById("logoutPop");
+var clearPop = document.getElementById("clearPop");
+
+var choosing = false;
+var clearing = false;
+
+document.addEventListener("keydown", function(e) {
+
+    /* CLEAR CONFIRM MODE */
+    if(clearing) {
+        if(e.key.toLowerCase() === "y") {
+            e.preventDefault();
+            localStorage.removeItem("leaderboard");
+            data = [];
+            renderBoard();
+            clearPop.classList.add("hidden");
+            clearing = false;
+        }
+        if(e.key.toLowerCase() === "n") {
+            e.preventDefault();
+            clearPop.classList.add("hidden");
+            clearing = false;
+        }
+        return;
+    }
+
+    // HOME SHORTCUT
+    if (e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        window.location.href = "home.html";
+        return;
+        }
+
+    /* LOGOUT MODE */
+    if(choosing) {
+        if(e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            window.location.href = "student.html";
+        }
+        if(e.key.toLowerCase() === "a") {
+            e.preventDefault();
+            window.location.href = "index.html";
+        }
+        return;
+    }
+
+    /* OPEN LOGOUT POPUP */
+    if(e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        choosing = true;
+        logoutPop.classList.remove("hidden");
+    }
+
+    /* OPEN CLEAR CONFIRM POPUP */
+    if(e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        clearing = true;
+        clearPop.classList.remove("hidden");
+    }
+});
+</script>
+
+</body>
+</html>

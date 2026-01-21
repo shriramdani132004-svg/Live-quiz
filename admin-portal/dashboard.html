@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Admin Dashboard</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #e9f5ff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.dashboard-box {
+    background-color: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.2);
+    text-align: center;
+    width: 400px;
+}
+
+h1 { color: green; }
+
+button {
+    margin-top: 15px;
+    padding: 10px 20px;
+    background-color: #007BFF;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    width: 100%;
+}
+
+button:hover { background-color: #0056b3; }
+
+input {
+    width: 95%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+.logout-btn { background-color: red; }
+.logout-btn:hover { background-color: darkred; }
+
+.hidden { display: none !important; }
+
+.overlay {
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background-color: rgba(0,0,0,0.5);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.popup {
+    background-color:white;
+    padding:25px;
+    border-radius:12px;
+    text-align:center;
+    width:320px;
+    box-shadow:0 0 20px rgba(0,0,0,0.4);
+}
+
+.popup h2 { color:green; }
+
+.hint {
+    font-size:12px;
+    color:gray;
+    margin-top:8px;
+}
+</style>
+</head>
+<body>
+
+<div class="dashboard-box">
+<h1>Admin Portal</h1>
+<p>Welcome, Admin</p>
+
+<!-- MENU -->
+<div id="menu">
+    <button onclick="showAddStudent()">1) Add Student</button>
+    <button onclick="showRemoveStudent()">2) Remove Student</button>
+    <button onclick="startQuiz()">3) Start Quiz</button>
+    <button class="logout-btn" onclick="logout()">Logout (Press L)</button>
+
+   <div class="hint">
+    Keyboard: Press <b>1</b> = Add Student | Press <b>L</b> = Logout | Press <b>H</b> = Home
+   </div>
+
+</div>
+
+<!-- ADD STUDENT -->
+<div id="addStudentForm" class="hidden">
+    <h3>Add Student</h3>
+    <input type="text" id="studentUsername" placeholder="Enter Student Username">
+    <input type="password" id="studentPassword" placeholder="Enter Student Password">
+    <button onclick="addStudent()">Add Student</button>
+    <button onclick="goBack()">Back (Press B)</button>
+</div>
+
+<!-- REMOVE STUDENT -->
+<div id="removeStudentForm" class="hidden">
+    <h3>Remove Student</h3>
+    <input type="text" id="removeUsername" placeholder="Enter Student Username">
+    <button onclick="removeStudent()">Remove Student</button>
+    <button onclick="goBack()">Back (Press B)</button>
+</div>
+</div>
+
+<!-- QUIZ POPUP -->
+<div id="popupOverlay" class="overlay hidden">
+<div class="popup">
+    <h2 id="popTitle">Quiz</h2>
+    <p id="popMsg">Message</p>
+
+    <input id="qCount" class="hidden" type="number" min="1" placeholder="Number of questions">
+
+    <input id="qText" class="hidden" placeholder="Enter question">
+    <input id="opt1" class="hidden" placeholder="Option 1">
+    <input id="opt2" class="hidden" placeholder="Option 2">
+    <input id="ans" class="hidden" placeholder="Correct option (1 or 2)">
+
+    <button id="startBtn" class="hidden" onclick="quizStarted()">Start Quiz</button>
+    <button id="stopBtn" class="hidden" onclick="terminateQuiz()">Terminate Quiz</button>
+
+    <div class="hint">Press Enter to continue</div>
+</div>
+</div>
+
+<script>
+/* AUTH */
+if(localStorage.getItem("isLoggedIn") !== "true") {
+    window.location.href = "index.html";
+}
+
+/* ELEMENTS */
+var menu = document.getElementById("menu");
+var addStudentForm = document.getElementById("addStudentForm");
+var removeStudentForm = document.getElementById("removeStudentForm");
+
+var studentUserField = document.getElementById("studentUsername");
+var studentPassField = document.getElementById("studentPassword");
+var removeUserField = document.getElementById("removeUsername");
+
+var popup = document.getElementById("popupOverlay");
+var popTitle = document.getElementById("popTitle");
+var popMsg = document.getElementById("popMsg");
+
+var qCount = document.getElementById("qCount");
+var qText = document.getElementById("qText");
+var opt1 = document.getElementById("opt1");
+var opt2 = document.getElementById("opt2");
+var ans = document.getElementById("ans");
+
+var startBtn = document.getElementById("startBtn");
+var stopBtn = document.getElementById("stopBtn");
+var quizReady = false;   // true when Start/Terminate screen is showing
+
+
+/* STATE */
+var mode = "";     // "", "count", "quiz"
+var totalQ = 0;
+var curQ = 0;
+var quiz = [];
+
+/* UTIL */
+function hideAllForms() {
+    addStudentForm.classList.add("hidden");
+    removeStudentForm.classList.add("hidden");
+    menu.classList.remove("hidden");
+}
+
+function resetPopup() {
+    mode = "";
+    popup.classList.add("hidden");
+
+    qCount.value = "";
+    qText.value = "";
+    opt1.value = "";
+    opt2.value = "";
+    ans.value = "";
+
+    qCount.classList.add("hidden");
+    qText.classList.add("hidden");
+    opt1.classList.add("hidden");
+    opt2.classList.add("hidden");
+    ans.classList.add("hidden");
+    startBtn.classList.add("hidden");
+    stopBtn.classList.add("hidden");
+}
+
+/* MENU ACTIONS */
+function showAddStudent() {
+    resetPopup();
+    menu.classList.add("hidden");
+    removeStudentForm.classList.add("hidden");
+    addStudentForm.classList.remove("hidden");
+
+    setTimeout(function() {
+        studentUserField.focus();
+    }, 50);
+}
+
+function showRemoveStudent() {
+    resetPopup();
+    menu.classList.add("hidden");
+    addStudentForm.classList.add("hidden");
+    removeStudentForm.classList.remove("hidden");
+
+    setTimeout(function() {
+        removeUserField.focus();
+    }, 50);
+}
+
+function goBack() {
+    resetPopup();
+    hideAllForms();
+}
+
+/* ADD / REMOVE */
+function addStudent() {
+    var u = studentUserField.value.trim();
+    var p = studentPassField.value.trim();
+
+    if(u === "" || p === "") {
+        alert("Fill all fields");
+        return;
+    }
+
+    localStorage.setItem("student_" + u, p);
+    studentUserField.value = "";
+    studentPassField.value = "";
+    alert("Student Added");
+    studentUserField.focus();
+}
+
+function removeStudent() {
+    var u = removeUserField.value.trim();
+    if(u === "") return;
+
+    var k = "student_" + u;
+    if(localStorage.getItem(k)) {
+        localStorage.removeItem(k);
+        alert("Student Removed");
+    } else {
+        alert("Student Not Found");
+    }
+
+    removeUserField.value = "";
+    removeUserField.focus();
+}
+
+/* QUIZ FLOW */
+function startQuiz() {
+    resetPopup();
+    mode = "count";
+
+    popup.classList.remove("hidden");
+    popTitle.innerText = "Start Quiz";
+    popMsg.innerText = "How many questions?";
+
+    qCount.classList.remove("hidden");
+
+    // Clear and delay focus so key '3' doesn't bleed into input
+    qCount.value = "";
+    setTimeout(function() {
+        qCount.focus();
+    }, 100);
+}
+
+
+function nextQuestion() {
+    mode = "quiz";
+
+    popTitle.innerText = "Question " + (curQ + 1) + " / " + totalQ;
+    popMsg.innerText = "Enter question and options";
+
+    qCount.classList.add("hidden");
+
+    qText.classList.remove("hidden");
+    opt1.classList.remove("hidden");
+    opt2.classList.remove("hidden");
+    ans.classList.remove("hidden");
+
+    qText.value = "";
+    opt1.value = "";
+    opt2.value = "";
+    ans.value = "";
+
+    setTimeout(function() {
+        qText.focus();
+    }, 100);
+}
+
+
+function saveQuestion() {
+    if(qText.value.trim() === "" ||
+       opt1.value.trim() === "" ||
+       opt2.value.trim() === "" ||
+       ans.value.trim() === "") {
+        alert("Fill all fields");
+        return;
+    }
+
+    if(ans.value !== "1" && ans.value !== "2") {
+        alert("Correct option must be 1 or 2");
+        return;
+    }
+
+    quiz.push({
+        q: qText.value.trim(),
+        o1: opt1.value.trim(),
+        o2: opt2.value.trim(),
+        a: ans.value.trim()
+    });
+
+    curQ++;
+
+    if(curQ < totalQ) {
+        nextQuestion();
+    }     else {
+        localStorage.setItem("quizData", JSON.stringify(quiz));
+
+        popTitle.innerText = "Quiz Ready";
+        popMsg.innerText = "Press S to Start or T to Terminate";
+
+        qText.classList.add("hidden");
+        opt1.classList.add("hidden");
+        opt2.classList.add("hidden");
+        ans.classList.add("hidden");
+
+        startBtn.classList.remove("hidden");
+        stopBtn.classList.remove("hidden");
+
+        quizReady = true;
+    }
+
+}
+
+function quizStarted() {
+    popTitle.innerText = "Quiz Started";
+    popMsg.innerText = "Press T to Terminate Quiz";
+
+    startBtn.classList.add("hidden");
+    stopBtn.classList.remove("hidden");
+
+    quizReady = true;
+
+    // MARK QUIZ AS LIVE FOR STUDENTS
+    localStorage.setItem("quizStarted", "true");
+}
+
+
+
+function terminateQuiz() {
+    // STOP QUIZ FOR STUDENTS
+    localStorage.removeItem("quizStarted");
+
+    window.location.href = "leaderboard.html";
+}
+
+
+/* LOGOUT */
+function logout() {
+    localStorage.removeItem("isLoggedIn");
+    window.location.href = "index.html";
+}
+
+/* KEYBOARD HANDLER */
+document.addEventListener("keydown", function(e) {
+
+ // POPUP MODE — FULL KEYBOARD CONTROL
+if(!popup.classList.contains("hidden")) {
+
+    // START / TERMINATE MODE
+    if(quizReady) {
+        if(e.key.toLowerCase() === "s") {
+            e.preventDefault();
+            quizStarted();
+        }
+        if(e.key.toLowerCase() === "t") {
+            e.preventDefault();
+            terminateQuiz();
+        }
+        return;
+    }
+
+    if(e.key === "Enter") {
+        e.preventDefault();
+
+        // COUNT MODE
+        if(mode === "count") {
+            totalQ = parseInt(qCount.value);
+            if(isNaN(totalQ) || totalQ <= 0) {
+                alert("Enter valid number");
+                return;
+            }
+            quiz = [];
+            curQ = 0;
+            nextQuestion();
+            return;
+        }
+
+        // QUIZ MODE — FIELD NAVIGATION
+        if(mode === "quiz") {
+            if(document.activeElement === qText) {
+                opt1.focus();
+            }
+            else if(document.activeElement === opt1) {
+                opt2.focus();
+            }
+            else if(document.activeElement === opt2) {
+                ans.focus();
+            }
+            else if(document.activeElement === ans) {
+                saveQuestion();
+            }
+        }
+    }
+
+    return;
+}
+
+
+
+    // MENU MODE
+    if(addStudentForm.classList.contains("hidden") &&
+       removeStudentForm.classList.contains("hidden")) {
+
+        if(e.key === "1") showAddStudent();
+        if(e.key === "2") showRemoveStudent();
+        if(e.key === "3") startQuiz();
+        if(e.key.toLowerCase() === "l") logout();
+        if (e.key.toLowerCase() === "h") {
+             e.preventDefault();
+             window.location.href = "home.html";
+        }
+        return;
+    }
+
+    // ADD STUDENT MODE
+    if(!addStudentForm.classList.contains("hidden")) {
+        if(e.key === "Enter") {
+            e.preventDefault();
+            if(document.activeElement === studentUserField) {
+                studentPassField.focus();
+            } else {
+                addStudent();
+            }
+        }
+    }
+
+    // REMOVE STUDENT MODE
+    if(!removeStudentForm.classList.contains("hidden")) {
+        if(e.key === "Enter") {
+            e.preventDefault();
+            removeStudent();
+        }
+    }
+
+    // BACK
+    if(e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        goBack();
+    }
+});
+</script>
+
+</body>
+</html>

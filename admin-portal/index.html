@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Portal Login</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f2f2f2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .login-box {
+            background-color: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+            width: 320px;
+            text-align: center;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+        }
+
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 95%;
+            padding: 10px;
+            background-color: #007BFF;
+            border: none;
+            color: white;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        .error {
+            color: red;
+            margin-top: 10px;
+        }
+
+        .caps-warning {
+            color: orange;
+            font-size: 14px;
+            display: none;
+        }
+
+        .toggle-password {
+            font-size: 13px;
+            cursor: pointer;
+            color: #007BFF;
+            text-align: right;
+            margin-right: 10px;
+        }
+
+        /* Shake Animation */
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-box" id="loginBox">
+    <h2>Admin Login</h2>
+
+    <input type="text" id="username" placeholder="Enter Username" autofocus>
+
+    <input type="password" id="password" placeholder="Enter Password">
+
+    <div class="toggle-password" onclick="togglePassword()">
+        Show / Hide Password
+    </div>
+
+    <div class="hint">Press <b>H</b> to go Home</div>
+
+
+    <div class="caps-warning" id="capsWarning">
+        ⚠ Caps Lock is ON
+    </div>
+
+    <button onclick="login()">Login</button>
+
+    <div class="error" id="errorMsg"></div>
+</div>
+
+<script>
+    var usernameField = document.getElementById("username");
+    var passwordField = document.getElementById("password");
+    var capsWarning = document.getElementById("capsWarning");
+    var loginBox = document.getElementById("loginBox");
+
+    // Move to password on Enter
+    usernameField.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            passwordField.focus();
+        }
+    });
+
+    // Login on Enter
+    passwordField.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            login();
+        }
+    });
+
+    // Caps Lock Warning
+    passwordField.addEventListener("keyup", function(e) {
+        if (e.getModifierState("CapsLock")) {
+            capsWarning.style.display = "block";
+        } else {
+            capsWarning.style.display = "none";
+        }
+    });
+
+    // Show / Hide Password
+    function togglePassword() {
+        if (passwordField.type === "password") {
+            passwordField.type = "text";
+        } else {
+            passwordField.type = "password";
+        }
+    }
+
+    // Login Function
+    function login() {
+        var username = usernameField.value;
+        var password = passwordField.value;
+
+        if (username === "admin" && password === "6969") {
+            // Save login session
+            localStorage.setItem("isLoggedIn", "true");
+            window.location.href = "dashboard.html";
+        } else {
+            document.getElementById("errorMsg").innerHTML = "Invalid Username or Password";
+
+            // Shake effect
+            loginBox.classList.add("shake");
+            setTimeout(() => {
+                loginBox.classList.remove("shake");
+            }, 300);
+        }
+    }
+    // HOME SHORTCUT
+    document.addEventListener("keydown", function(e) {
+    if (e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        window.location.href = "home.html";
+    }
+    });
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Login</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f0f8ff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.login-box {
+    background-color: white;
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    text-align: center;
+    width: 350px;
+}
+
+h2 {
+    color: #007BFF;
+}
+
+input {
+    width: 95%;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+button {
+    margin-top: 10px;
+    padding: 10px;
+    width: 100%;
+    background-color: green;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: darkgreen;
+}
+
+.hidden {
+    display: none;
+}
+
+.hint {
+    font-size: 12px;
+    color: gray;
+    margin-top: 8px;
+}
+</style>
+</head>
+<body>
+
+<div class="login-box">
+    <h2>Student Login</h2>
+
+    <input type="text" id="stuUser" placeholder="Enter Username">
+    <input type="password" id="stuPass" placeholder="Enter Password">
+
+    <button onclick="loginStudent()">Login</button>
+
+    <div id="msg" class="hint"></div>
+
+    <div class="hint">Press <b>Space + H</b> to go Home</div>
+
+
+
+    <div class="hint">
+        Keyboard: Enter → Next / Login
+    </div>
+</div>
+
+<script>
+var uField = document.getElementById("stuUser");
+var pField = document.getElementById("stuPass");
+var msg = document.getElementById("msg");
+
+window.onload = function() {
+    uField.focus();
+};
+
+// LOGIN LOGIC
+function loginStudent()
+{
+    var u = uField.value.trim();
+    var p = pField.value.trim();
+
+    if(u === "" || p === "")
+    {
+        msg.innerText = "Fill all fields";
+        return;
+    }
+
+    var key = "student_" + u;
+    var savedPass = localStorage.getItem(key);
+
+    if(savedPass === null)
+    {
+        msg.innerText = "Student not found";
+        return;
+    }
+
+    if(savedPass === p)
+{
+    msg.style.color = "green";
+    msg.innerText = "Login successful";
+
+    localStorage.setItem("loggedStudent", u);
+
+    // AUTO REDIRECT TO QUIZ PAGE
+    setTimeout(function() {
+        window.location.href = "quiz.html";
+    }, 800);
+}
+
+    else
+    {
+        msg.style.color = "red";
+        msg.innerText = "Wrong password";
+    }
+}
+
+// KEYBOARD CONTROL
+document.addEventListener("keydown", function(e)
+{
+    if(e.key === "Enter")
+    {
+        e.preventDefault();
+
+        if(document.activeElement === uField)
+        {
+            pField.focus();
+        }
+        else
+        {
+            loginStudent();
+        }
+    }
+});
+// SPACE + H = HOME SHORTCUT
+var spacePressed = false;
+
+document.addEventListener("keydown", function(e) {
+
+    // Detect spacebar
+    if (e.code === "Space") {
+        spacePressed = true;
+        return;
+    }
+
+    // If H is pressed after space → Go Home
+    if (spacePressed && e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        window.location.href = "home.html";
+        spacePressed = false;
+        return;
+    }
+
+    // Reset if any other key is pressed
+    spacePressed = false;
+});
+
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Quiz</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f5faff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+.quiz-box {
+    background-color: white;
+    padding: 35px;
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    text-align: center;
+    width: 400px;
+}
+
+h2 { color: green; }
+
+.hidden { display: none !important; }
+
+.popup {
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background-color: rgba(0,0,0,0.5);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.popup-box {
+    background-color:white;
+    padding:25px;
+    border-radius:12px;
+    width:350px;
+    text-align:center;
+    box-shadow:0 0 20px rgba(0,0,0,0.4);
+}
+
+.option {
+    border: 1px solid #ccc;
+    padding: 10px;
+    margin: 8px 0;
+    cursor: pointer;
+}
+
+.selected {
+    background-color: #d0ebff;
+    border-color: #007BFF;
+}
+
+.hint {
+    font-size: 12px;
+    color: gray;
+    margin-top: 10px;
+}
+</style>
+</head>
+<body>
+
+<div class="quiz-box">
+    <h2>Student Quiz</h2>
+    <p id="status">Press <b>S</b> to Start Quiz</p>
+    <div class="hint">Press <b>H</b> to go Home</div>
+
+
+    <div class="hint">
+        Keys: <b>S</b> Start | <b>1</b> Option 1 | <b>2</b> Option 2 | <b>Enter</b> Next | <b>L</b> Logout
+    </div>
+</div>
+
+<!-- QUIZ POPUP -->
+<div id="popup" class="popup hidden">
+<div class="popup-box">
+    <h3 id="qTitle">Question</h3>
+    <p id="qText"></p>
+
+    <div id="o1" class="option">Option 1</div>
+    <div id="o2" class="option">Option 2</div>
+
+    <div class="hint">
+        Press <b>1</b> or <b>2</b> to select | <b>Enter</b> to submit
+    </div>
+</div>
+</div>
+
+<!-- LOGOUT POPUP (MUST BE BEFORE SCRIPT) -->
+<div id="logoutPop" class="popup hidden">
+<div class="popup-box">
+    <h3>Logout</h3>
+    <p>Do you really want to logout?</p>
+    <div class="hint">Press Enter to confirm | Any other key to cancel</div>
+</div>
+</div>
+
+<script>
+/* AUTH */
+var user = localStorage.getItem("loggedStudent");
+if(!user) {
+    window.location.href = "student.html";
+}
+
+/* LOAD QUIZ */
+var quiz = JSON.parse(localStorage.getItem("quizData") || "[]");
+
+if(quiz.length === 0) {
+    document.getElementById("status").innerText = "No quiz available";
+}
+
+/* UI */
+var popup = document.getElementById("popup");
+var qTitle = document.getElementById("qTitle");
+var qText = document.getElementById("qText");
+var o1 = document.getElementById("o1");
+var o2 = document.getElementById("o2");
+var status = document.getElementById("status");
+
+var logoutPop = document.getElementById("logoutPop");
+var confirmLogout = false;
+
+/* STATE */
+var idx = 0;
+var score = 0;
+var sel = 0;
+
+/* HELPERS */
+function showQuestion() {
+    var q = quiz[idx];
+    qTitle.innerText = "Question " + (idx+1) + " / " + quiz.length;
+    qText.innerText = q.q;
+
+    o1.innerText = "1) " + q.o1;
+    o2.innerText = "2) " + q.o2;
+
+    o1.classList.remove("selected");
+    o2.classList.remove("selected");
+
+    sel = 0;
+    popup.classList.remove("hidden");
+}
+
+function doLogout() {
+    localStorage.removeItem("loggedStudent");
+    window.location.href = "student.html";
+}
+
+function endQuiz() {
+    var board = JSON.parse(localStorage.getItem("leaderboard") || "[]");
+
+    board.push({
+        user: user,
+        score: score
+    });
+
+    localStorage.setItem("leaderboard", JSON.stringify(board));
+    window.location.href = "leaderboard.html";
+}
+
+/* KEYBOARD CONTROL */
+document.addEventListener("keydown", function(e) {
+
+    // LOGOUT CONFIRM MODE
+    if(confirmLogout) {
+        if(e.key === "Enter") {
+            e.preventDefault();
+            doLogout();
+        } else {
+            confirmLogout = false;
+            logoutPop.classList.add("hidden");
+        }
+        return;
+    }
+
+    // HOME SHORTCUT
+    if (e.key.toLowerCase() === "h") {
+        e.preventDefault();
+        window.location.href = "home.html";
+        return;
+    }
+
+    // OPEN LOGOUT POPUP
+    if(e.key.toLowerCase() === "l") {
+        e.preventDefault();
+        confirmLogout = true;
+        logoutPop.classList.remove("hidden");
+        return;
+    }
+
+    // START QUIZ
+    if(popup.classList.contains("hidden")) {
+        if(e.key.toLowerCase() === "s") {
+            if(quiz.length === 0) return;
+
+            var live = localStorage.getItem("quizStarted");
+            if(!live) {
+                status.innerText = "Waiting for admin to start quiz...";
+                return;
+            }
+
+            status.innerText = "Quiz Started";
+            showQuestion();
+        }
+        return;
+    }
+
+    // SELECT OPTION
+    if(e.key === "1") {
+        sel = 1;
+        o1.classList.add("selected");
+        o2.classList.remove("selected");
+    }
+    if(e.key === "2") {
+        sel = 2;
+        o2.classList.add("selected");
+        o1.classList.remove("selected");
+    }
+
+    // SUBMIT ANSWER
+    if(e.key === "Enter") {
+        if(sel === 0) return;
+
+        if(sel == quiz[idx].a) {
+            score++;
+        }
+
+        idx++;
+
+        if(idx < quiz.length) {
+            showQuestion();
+        } else {
+            popup.classList.add("hidden");
+            alert("Quiz submitted!");
+            endQuiz();
+        }
+    }
+});
+</script>
+
+</body>
+</html>
